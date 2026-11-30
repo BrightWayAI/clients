@@ -4,6 +4,20 @@ All notable changes to delivery are documented here.
 
 Format follows [Keep a Changelog](https://keepachangelog.com/). Versions match `plugin.json`.
 
+## [0.10.0] — Billing-register update is a required step (2026-11-30)
+
+### Changed
+- `/project-setup`: when `admin` has a billing register configured, updating it is a required row of the Step 5 plan, not an optional handoff. The row shows the project record and one to-bill line per contract line (each phase, milestone, sprint fee or other billing line) with its contract estimate and expected billing period, written in the user's own register layout. Requires admin 0.7.0.
+- Step 3 extracts the contract lines as finance-only fields. Step 0 checks the register and its connector up front. Step 7 always reports the register update on its own line, including when it was not done and why.
+- An amendment, cap increase or renewal updates the existing register rows instead of adding a second project.
+- No rate or amount is guessed: unclear values are marked `NEEDS CONFIRMATION` and reported.
+
+### Fixed
+- Examples in `/project-setup`, `/sow` and two templates used phase names and a contract cap taken from a real engagement. Replaced with fictional ones.
+
+### Not changed
+- The setup sheet and the consolidated setup email to the accountant are produced as before, as drafts. Nothing is sent without approval.
+
 ## [0.9.4] — Remove real client and contact names (2026-11-17)
 
 Privacy fix. Examples, an eval prompt, a test fixture and older changelog

@@ -96,7 +96,7 @@ Using the SECTION SKELETON loaded in Step 1:
   `[APPROVED <SECTION> LANGUAGE REQUIRED]` placeholder and report the document
   as incomplete; never synthesize legal boilerplate silently.
 
-**Pricing conversion:** turn any proposal cost range (e.g., "$74k–$107k")
+**Pricing conversion:** turn any proposal cost range (e.g., "$38k–$52k")
 into a rate table where the top of each phase's range becomes a
 not-to-exceed figure, with:
 - an 80%-of-cap notice clause ("Vendor will notify Client when billed time

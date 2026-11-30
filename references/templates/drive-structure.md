@@ -55,7 +55,7 @@ the Scope Brief before writing it — see `commands/project-setup.md` Step 6.3.
 ## `03_Deliverables`
 
 Name deliverable subfolders after the SOW's actual phases at runtime (e.g.,
-"Phase 0 — Knowledge Capture & Setup", "Phase 1A — Marketplace Inventory"), not a
+"Phase 1 — Discovery & Setup", "Phase 2A — Catalog Audit"), not a
 generic template phase name.
 
 ## Naming convention notes

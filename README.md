@@ -16,7 +16,9 @@ ops's `/review-deliverable`.
   writes the phased project plan and immediate next step into the cortex client
   node — the public, portable project record, not a Claude Project — initializes a
   memory node (if `cortex` is installed), and hands off to companion plugins and
-  connected apps. Respects **access zones** throughout — financial data never
+  connected apps. If `admin` has a billing register, adding the project to it —
+  with one to-bill line per contract line — is a required step of the plan, and
+  an amendment updates those same rows. Respects **access zones** throughout — financial data never
   lands in the contractor-visible project folder. No executed contract yet →
   **prep mode**: builds the full plan, writes nothing. Supports `--dry-run`.
 - **`/client-status`** — drafts a weekly client-facing status update from

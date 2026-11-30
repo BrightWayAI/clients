@@ -1,12 +1,12 @@
 ---
-description: Initialize a new client engagement end-to-end, starting from the executed contract. Verifies the SOW is signed, extracts terms into project-safe and finance-only fields, asks only about what the contract doesn't answer, then executes one confirmed plan — Drive filing, folder structure, cortex memory node (the public project record), and companion-plugin/connector handoffs — respecting access-zone boundaries throughout.
+description: Initialize a new client engagement end-to-end, starting from the executed contract. Verifies the SOW is signed, extracts terms into project-safe and finance-only fields, asks only about what the contract doesn't answer, then executes one confirmed plan — Drive filing, folder structure, the billing-register update (the project plus one to-bill line per contract line, required whenever admin has a register configured), cortex memory node (the public project record), and companion-plugin/connector handoffs — respecting access-zone boundaries throughout. An amendment updates the existing register rows instead of adding a second project.
 ---
 
 # /project-setup
 
 End-to-end client engagement initialization, driven by the executed contract. A
 contract comes back signed → run this command → one confirmation → Drive is filed
-and organized, the cortex client node (the phased plan, immediate next step, and
+and organized, the project is in the billing register, the cortex client node (the phased plan, immediate next step, and
 engagement context) is written, and companion plugins/connected apps are updated.
 
 This command does not create or maintain a Claude Project. Cortex's client node is
@@ -41,6 +41,14 @@ Communication defaults.
 available. Report any that aren't checked as unavailable; skip their steps later
 rather than failing. This plugin never connects to accounting software — the
 finance-alert email in 6.5 is how accounting setup gets requested.
+
+**Billing-register check.** If `admin` is installed, read
+`admin.user-context.md`'s `## Billing register`. If a register is configured, the
+register update in 6.4 is a **required** row of this run's plan, and its backend
+connector (for example Google Sheets) is part of the connector check: if it is
+unavailable, say so now, keep the row in the plan marked "blocked: connector
+unavailable", and carry it into the Step 7 report as an open item to finish with
+`admin`'s `/setup-notice`. Never drop it silently.
 
 **Zone-access check.** Determine the current user's access to each configured zone
 (skip zones marked "not used"). If the current user lacks finance-zone access:
@@ -128,9 +136,15 @@ Build a structured record, sorted into zones:
 - payment terms and suspension terms
 - expense policy
 - maintenance estimates
+- **contract lines** — every separately billable line in the SOW (each phase,
+  milestone, sprint fee, installment or other billing line) with its contract
+  estimate (a low and high figure where the contract gives a range) and when it is
+  expected to bill. These become the billing register's
+  to-bill lines in 6.4. Take amounts from the contract only; where the contract is
+  unclear, record the line as `NEEDS CONFIRMATION` rather than estimating.
 
 **Flag contradictions** against memory or the CRM — e.g., memory says "negotiating
-at $80K" but the contract has a cap of $107,000. Report the mismatch; don't silently
+at $40K" but the contract has a cap of $52,000. Report the mismatch; don't silently
 prefer one source.
 
 ---
@@ -156,6 +170,15 @@ Present every action as a table: **system | action | target zone | reversible?**
 Cover every action in Step 6 that applies to this run (prep-mode runs show the same
 table but note nothing executes). The user can approve everything or strike
 individual rows.
+
+**The billing-register update is a required row, not an optional handoff.** When
+`admin` has a register configured, the table always includes it, spelled out: the
+project record to add (or, for an amendment, the cells to change, before and
+after) and one to-bill line per contract line with its contract estimate and
+expected billing period, plus every `NEEDS CONFIRMATION` item. The user can
+correct its contents; if they strike the row, warn that the project will be
+missing from the register the billing packet is built from, and list it in Step 7
+as not done.
 
 `--dry-run` stops here — produce this table and the artifacts it describes, then
 stop. Nothing in Step 6 runs.
@@ -195,7 +218,7 @@ stop. Nothing in Step 6 runs.
   `04_Client Assets`, `05_Meeting Notes`. No other subfolders — this skeleton is
   the same for every offering and every client.
 - Name `03_Deliverables` subfolders after the SOW's **actual** phases (e.g.,
-  "Phase 0 — Knowledge Capture & Setup", "Phase 1A — Marketplace Inventory"), not a
+  "Phase 1 — Discovery & Setup", "Phase 2A — Catalog Audit"), not a
   generic template phase name.
 - Write the **Scope Brief** into `00_Scope` per `drive-structure.md`'s spec
   (project-safe fields only; one no-link line naming where the contract is held; no
@@ -213,7 +236,7 @@ bound for a shared surface (the Scope Brief, the cortex client node, calendar ev
 descriptions, `/client-status` drafts): run a regex pass for currency amounts,
 per-hour/per-day rate patterns, "not to exceed", and `net \d+`, plus a semantic pass
 for restated dollar figures, rate language, or cap language that the regex might
-miss (e.g., "one hundred seven thousand dollars", "capped at approximately $107K").
+miss (e.g., "fifty-two thousand dollars", "capped at approximately $52K").
 If anything is found, **stop and show exactly what was found and where** instead
 of writing it. Client-facing `/client-status` budget lines are the one documented
 exception — see `commands/client-status.md`.
@@ -227,13 +250,35 @@ Skip any that aren't installed; report the skip in Step 7.
   requires invoices itemized by phase. Phase *names* are project-safe and may be
   passed freely; rates and caps stay in finance config, passed only to `admin`'s
   own finance-scoped storage, never echoed back into a project-zone artifact.
-  If `admin` has a billing register configured (`admin.user-context.md`'s
-  `## Billing register`), also run `admin`'s
-  `references/setup-notice-generation.md` Steps 1–3 (draft register records,
-  confirm with the user, write to the register backend) — this is what gets the
-  new customer/project into the register the accountant packet later reads from.
-  Steps 4–5 of that procedure (setup sheet + accountant email) run as part of the
-  finance-alert step below, not here.
+- **`admin` billing register — required.** If `admin` has a billing register
+  configured (`admin.user-context.md`'s `## Billing register`), run `admin`'s
+  `references/setup-notice-generation.md` Steps 1–3 against the contract lines
+  extracted in Step 3, writing to whichever backend is configured, in the user's
+  own register layout (for a Google Sheets workbook, the layout map in
+  `admin.user-context.md`, per `admin`'s `references/register-google-sheets.md`):
+  1. **The project record** — all typed fields (customer, exact accounting-system
+     project name, status, billing model, rate or fee, contract value or cap,
+     terms, billing contact, start, end, billing rules — whichever of these the
+     register has). In a workbook the formula columns are copied from the row
+     above.
+  2. **One to-bill line per contract line in the SOW** — each phase, milestone,
+     sprint fee or other billing line, with the contract estimate,
+     the expected billing period, and the billing rule in its notes. Where the
+     register keeps a low and a high estimate: fixed fees use low = high, and
+     hourly work with a cap puts the SOW's phase estimates on the lines and the
+     cap on the project record.
+  3. **Never guess a rate or amount.** Anything unclear is left blank, marked
+     `NEEDS CONFIRMATION` in the notes, and reported to the user.
+
+  **An amendment, cap increase or renewal (Step 2 classified this run as an
+  amendment) updates the same project record and the same to-bill lines.** It
+  never adds a second project.
+
+  This is what gets the engagement into the register the billing packet is built
+  from; a run that skips it is incomplete. Steps 4–5 of that procedure (setup
+  sheet + accountant email) run as part of the finance-alert step below, not
+  here. Register contents are finance-only: they are never echoed into a
+  project-zone artifact.
 - **`clients` `/client-status`** — register the client and cadence. If the SOW
   requires spend/forecast reporting against a cap, include that in the
   client-facing budget line per `commands/client-status.md`'s storage rule.
@@ -285,8 +330,8 @@ Each optional; skip and report if its connector isn't available.
   contract value, billing schedule, full line-item catalog, cost assignments,
   start date, first expected invoice) and drafts the accountant-handoff email to
   the recipients configured in `admin.user-context.md`'s
-  `## Billing packet / accountant handoff`, using that plugin's own recipient
-  list rather than the clients plugin's `## Notification recipients`. If `admin`
+  `## Billing packet / accountant handoff` as **one consolidated setup email**,
+  using that plugin's own recipient list rather than the clients plugin's `## Notification recipients`. If `admin`
   isn't installed or has no register configured, fall back to the plain finance
   alert: an email to the recipients configured in `## Notification recipients`
   (finance list) with the contract's finance-only terms (billing model, rate,
@@ -312,6 +357,12 @@ time.
 ## Step 7 — Report
 
 - A checklist of everything created, moved, or renamed, with links.
+- **Billing register** — always its own line when `admin` has a register
+  configured: the project record written (or updated), each to-bill line with its
+  contract estimate, the project's resulting remaining-to-bill figure, and
+  every `NEEDS CONFIRMATION` item. If it was not written, say so first and say
+  why (connector unavailable, row struck, prep mode), with the fix:
+  `admin`'s `/setup-notice`.
 - Anything skipped, and why (missing connector, missing cortex, prep mode).
 - The finance handoff list, if any (Step 0/6.1).
 - The permission-audit findings (Step 6.2) — report only, no changes made.
@@ -334,6 +385,9 @@ time.
    installed**, present the phased plan and next step in the response only — it
    isn't written anywhere — and note in Step 7 that memory init was skipped.
 4. **Memory node + person page** — only if cortex is installed (6.4).
+5. **Billing-register rows** — the project record and one to-bill line per
+   contract line, whenever `admin` has a register configured (6.4). In prep mode
+   they are drafted and shown, not written.
 
 ---
 
@@ -353,7 +407,9 @@ time.
 ## What this command is *not* for
 
 - Updating an existing engagement after initialization. For ongoing updates, use
-  `/recall [client]` (cortex).
+  `/recall [client]` (cortex). The exception is a contract change: run this
+  command (or `admin`'s `/setup-notice`) on the amendment so the billing register's
+  existing rows are updated.
 - Generating SOWs or contracts — that's `/sow`. Bring signed SOWs in as-is; in prep
   mode this command works from the best available draft and writes nothing.
 - Replacing PM tools. The project plan is a starting point, not a Gantt chart.
